@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tirage au sort d'images</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    #controls {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    #gallery, #resultGallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 10px;
+      margin-top: 20px;
+    }
+    #gallery img, #resultGallery img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      transition: transform 0.2s;
+    }
+    #gallery img:hover {
+      transform: scale(1.05);
+    }
+    .selected {
+      border: 4px solid #4CAF50 !important;
+    }
+    #resultGallery {
+      border-top: 2px dashed #ccc;
+      padding-top: 20px;
+    }
+    #resultGallery img {
+      opacity: 0.8;
+    }
+    .error {
+      color: red;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌟 Tirage au sort d'images 🌟</h1>
+  <div id="controls">
+    <input type="file" id="imageInput" multiple accept="image/*">
+    <button id="drawButton" disabled>Tirer au sort 10 images</button>
+  </div>
+  <div id="gallery"></div>
+  <div id="resultGallery"></div>
+  <div id="errorMsg" class="error"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const input = document.getElementById('imageInput');
+      const gallery = document.getElementById('gallery');
+      const resultGallery = document.getElementById('resultGallery');
+      const drawBtn = document.getElementById('drawButton');
+      const errorMsg = document.getElementById('errorMsg');
+      let images = [];
+
+      // Charger et afficher les vignettes
+      input.addEventListener('change', e => {
+        images = [];
+        gallery.innerHTML = '';
+        resultGallery.innerHTML = '';
+        errorMsg.textContent = '';
+        const files = Array.from(e.target.files);
+        console.log('Fichiers sélectionnés :', files);
+        if (!files.length) {
+          errorMsg.textContent = 'Aucun fichier sélectionné.';
+          drawBtn.disabled = true;
+          return;
+        }
+        drawBtn.disabled = false;
+        files.forEach((file, idx) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            console.log(`Image ${idx} chargée`);
+            images.push({ id: idx, url: reader.result });
+            const img = document.createElement('img');
+            img.src = reader.result;
+            img.dataset.id = idx;
+            gallery.appendChild(img);
+          };
+          reader.onerror = err => {
+            console.error('Erreur de lecture du fichier', err);
+            errorMsg.textContent = `Erreur lors du chargement de ${file.name}`;
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      // Mélanger un tableau
+      function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+      }
+
+      // Tirage au sort
+      drawBtn.addEventListener('click', () => {
+        if (!images.length) {
+          alert('Téléverse d\'abord des images, créateur(trice) en herbe !');
+          return;
+        }
+        document.querySelectorAll('#gallery img').forEach(img => img.classList.remove('selected'));
+        resultGallery.innerHTML = '';
+        const picks = shuffle([...images]).slice(0, 10);
+        console.log('Images tirées au sort :', picks.map(p => p.id));
+        picks.forEach(item => {
+          const thumb = document.querySelector(`#gallery img[data-id='${item.id}']`);
+          if (thumb) thumb.classList.add('selected');
+          const img = document.createElement('img');
+          img.src = item.url;
+          resultGallery.appendChild(img);
+        });
+        if (picks.length < 10) {
+          const note = document.createElement('p');
+          note.textContent = `Seulement ${picks.length} image(s) disponible(s), mais l'essentiel, c'est la magie, non ?`;
+          resultGallery.appendChild(note);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
